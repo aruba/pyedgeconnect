@@ -184,8 +184,11 @@ Additional availble runtime arguments are as follows:
     - Default value: ``False``
 - ``-j`` or ``--jinja``
     - Type: String
-    - Desc: Specify another jinja template to use
-    - Example values: ``dc_template.jinja2`` or ``branch2.jinja2``
+    - Desc: Specify another jinja template to use. May be a file name
+      in the current directory or templates directory, or a relative
+      or absolute path to a template file
+    - Example values: ``dc_template.jinja2`` or
+      ``./templates/branch2.jinja2``
     - Default value: ``ec_preconfig_template.jinja2``
 
 

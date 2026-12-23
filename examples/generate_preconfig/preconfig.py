@@ -3,8 +3,9 @@ import csv
 import datetime
 import getpass
 import os
+import sys
 
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, TemplateNotFound
 
 from pyedgeconnect import Orchestrator
 
@@ -124,20 +125,45 @@ upload_to_orch = vars(args)["upload"]
 # preconfig. Argument defaults to False if not specified
 auto_apply = vars(args)["autoapply"]
 
-# Specify alternate Jinja2 template file for generating preconfig
-# in the templates directory. Otherwise use default template.
+# Specify alternate Jinja2 template file for generating preconfig.
+# The argument may be a file name in the current or templates
+# directory, or a path to a template file. Otherwise use default
+# template.
 ec_template_file = vars(args)["jinja"]
+
+# Directories searched for the Jinja2 template: the directory of the
+# supplied path (if any), the current directory, then the local
+# templates directory.
+template_name = os.path.basename(ec_template_file)
+template_directories = []
+for template_directory in (
+    os.path.dirname(ec_template_file),
+    ".",
+    "templates",
+):
+    template_directory = template_directory or "."
+    if template_directory not in template_directories:
+        template_directories.append(template_directory)
 
 
 # Retrieve Jinja2 template for generating EdgeConnect Preconfig YAML
 # Setting ``trim_blocks`` and ``lstrip_blocks`` reduces excessive
 # whitepsace from the jinja template conditionals etc.
 env = Environment(
-    loader=FileSystemLoader("templates"),
+    loader=FileSystemLoader(template_directories),
     trim_blocks=True,
     lstrip_blocks=True,
 )
-ec_template = env.get_template(ec_template_file)
+try:
+    ec_template = env.get_template(template_name)
+except TemplateNotFound:
+    print(
+        f"Jinja2 template '{ec_template_file}' not found. "
+        "Searched directories: "
+        f"{', '.join(template_directories)}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 # Local directory for configuration outputs
 output_directory = "preconfig_outputs/"
